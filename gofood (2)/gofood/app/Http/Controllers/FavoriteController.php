@@ -18,7 +18,7 @@ class FavoriteController extends Controller
             $favorited = false;
             $message = $menu->nama . ' dihapus dari favorit.';
         } else {
-            Favorite::create([
+            Favorite::firstOrCreate([
                 'user_id' => $userId,
                 'menu_id' => $menu->id,
             ]);

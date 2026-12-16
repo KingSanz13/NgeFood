@@ -208,7 +208,17 @@ class OrderController extends Controller
             return back()->with('error', 'Pesanan ini tidak dapat dibatalkan lagi.');
         }
 
-        $order->update(['status' => 'dibatalkan']);
+        DB::transaction(function () use ($order) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $order->update(['status' => 'dibatalkan']);
+
+            if ($order->voucher_code) {
+                $voucher = Voucher::where('code', $order->voucher_code)->lockForUpdate()->first();
+                if ($voucher && $voucher->used_count > 0) {
+                    $voucher->decrement('used_count');
+                }
+            }
+        });
 
         return back()->with('success', 'Pesanan #' . $order->id . ' berhasil dibatalkan.');
     }

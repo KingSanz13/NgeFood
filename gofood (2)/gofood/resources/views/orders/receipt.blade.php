@@ -19,10 +19,8 @@
         <div class="max-w-lg mx-auto px-4">
             <div class="rounded-3xl border border-denim-100 bg-white p-8 shadow-card">
                 <div class="text-center border-b border-dashed border-denim-200 pb-6">
-                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-denim-800 text-white mb-2">
-                        <x-application-logo class="h-10 w-10 text-denim-800" />
-                    </div>
-                    <h3 class="text-xl font-extrabold text-denim-900">GoFood</h3>
+                    <x-application-logo class="mx-auto mb-2 h-12 w-12" />
+                    <h3 class="text-xl font-extrabold text-denim-900">Ngefood</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Struk Resmi Pemesanan Kuliner</p>
                     <p class="mt-2 font-mono text-xs font-bold text-denim-700">INV-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</p>
                 </div>
@@ -89,7 +87,7 @@
                 </div>
 
                 <p class="mt-6 text-center text-xs text-slate-400">
-                    Terima kasih telah memesan di GoFood!
+                    Terima kasih telah memesan di Ngefood!
                 </p>
             </div>
         </div>

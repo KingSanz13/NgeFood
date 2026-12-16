@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
+    $quickBuyMenus = Schema::hasTable('menus')
+        ? Menu::where('tersedia', true)
+            ->whereIn('nama', ['Chicken Burger', 'Chicken Pizza', 'Chicken Rice', 'Special Dessert', 'Salads', 'Egg Masala', 'Fried Fish'])
+            ->get(['id', 'nama'])
+        : collect();
+
     $featuredMenus = Schema::hasTable('menus')
         ? Menu::where('tersedia', true)
             ->when(Schema::hasTable('reviews'), fn ($q) => $q->withAvg('reviews', 'rating')->withCount('reviews'))
@@ -39,7 +45,7 @@ Route::get('/', function () {
         ? Menu::where('tersedia', true)->count()
         : 0;
 
-    return view('welcome', compact('featuredMenus', 'activeVouchers', 'totalAvailableMenus'));
+    return view('welcome', compact('featuredMenus', 'activeVouchers', 'totalAvailableMenus', 'quickBuyMenus'));
 });
 
 Route::get('/dashboard', function () {
@@ -108,6 +114,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/favorites/{menu}/toggle', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
 
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::get('/cart/summary', [CartController::class, 'summary'])->name('cart.summary');
     Route::post('/cart/voucher', [CartController::class, 'applyVoucher'])->name('cart.voucher.apply');
     Route::delete('/cart/voucher', [CartController::class, 'removeVoucher'])->name('cart.voucher.remove');
     Route::post('/cart/{menu}', [CartController::class, 'add'])->name('cart.add');

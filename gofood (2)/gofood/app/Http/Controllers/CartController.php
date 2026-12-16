@@ -8,6 +8,82 @@ use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
+    public function summary()
+    {
+        $cart = session('cart', []);
+        $menus = Menu::whereIn('id', array_keys($cart))->get();
+        $cart = array_intersect_key($cart, $menus->pluck('id')->flip()->all());
+        session(['cart' => $cart]);
+
+        $items = $menus->map(function ($menu) use ($cart) {
+            $quantity = (int) $cart[$menu->id];
+
+            return [
+                'id' => $menu->id,
+                'name' => $menu->nama,
+                'image' => $menu->gambar ? asset('storage/' . $menu->gambar) : null,
+                'price' => (float) $menu->harga,
+                'quantity' => $quantity,
+                'subtotal' => (float) $menu->harga * $quantity,
+                'available' => (bool) $menu->tersedia,
+                'update_url' => route('cart.update', $menu),
+                'remove_url' => route('cart.remove', $menu),
+            ];
+        })->values();
+
+        $subtotal = (float) $items->where('available', true)->sum('subtotal');
+        $voucher = null;
+        $discount = 0.0;
+        $voucherCode = session('cart_voucher');
+
+        if ($voucherCode && $subtotal > 0) {
+            $candidate = Voucher::where('code', $voucherCode)->first();
+            if ($candidate) {
+                [$valid] = $candidate->isValidFor($subtotal);
+                if ($valid) {
+                    $voucher = [
+                        'code' => $candidate->code,
+                        'name' => $candidate->nama,
+                    ];
+                    $discount = $candidate->calculateDiscount($subtotal);
+                } else {
+                    session()->forget('cart_voucher');
+                }
+            } else {
+                session()->forget('cart_voucher');
+            }
+        } elseif ($subtotal <= 0) {
+            session()->forget('cart_voucher');
+        }
+
+        $availableVouchers = Voucher::where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->where(function ($query) {
+                $query->whereNull('quota')->orWhereColumn('used_count', '<', 'quota');
+            })
+            ->latest()
+            ->get()
+            ->map(fn (Voucher $item) => [
+                'code' => $item->code,
+                'summary' => $item->discount_summary,
+            ])
+            ->values();
+
+        return response()->json([
+            'items' => $items,
+            'count' => array_sum($cart),
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'total' => max(0, $subtotal - $discount),
+            'voucher' => $voucher,
+            'available_vouchers' => $availableVouchers,
+            'has_unavailable' => $items->contains(fn (array $item) => ! $item['available']),
+            'checkout_url' => route('cart.index'),
+        ]);
+    }
+
     public function index()
     {
         $cart = session('cart', []);
@@ -165,6 +241,9 @@ class CartController extends Controller
         $voucher = Voucher::where('code', $code)->first();
 
         if (! $voucher) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Kode voucher "' . $code . '" tidak ditemukan.'], 422);
+            }
             return back()->with('error', 'Kode voucher "' . $code . '" tidak ditemukan.');
         }
 
@@ -177,17 +256,28 @@ class CartController extends Controller
 
         [$valid, $reason] = $voucher->isValidFor((float) $subtotal);
         if (! $valid) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $reason], 422);
+            }
             return back()->with('error', $reason);
         }
 
         session(['cart_voucher' => $voucher->code]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Voucher ' . $voucher->code . ' berhasil diterapkan!']);
+        }
+
         return back()->with('success', 'Voucher ' . $voucher->code . ' berhasil diterapkan!');
     }
 
-    public function removeVoucher()
+    public function removeVoucher(Request $request)
     {
         session()->forget('cart_voucher');
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Voucher dilepas dari keranjang.']);
+        }
 
         return back()->with('success', 'Voucher dilepas dari keranjang.');
     }

@@ -78,7 +78,7 @@ class PaymentTest extends TestCase
         $u = User::factory()->create();
         $order = $this->checkout($u);
 
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('bukti.jpg')])
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg')])
             ->assertSessionHas('success');
 
         $order->refresh();
@@ -91,11 +91,11 @@ class PaymentTest extends TestCase
         Storage::fake('public');
         $u = User::factory()->create();
         $order = $this->checkout($u);
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('a.jpg')]);
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('a.jpg', 100, 'image/jpeg')]);
         $old = $order->fresh()->bukti_pembayaran;
 
         $order->update(['status_pembayaran' => 'ditolak']);
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')]);
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')]);
 
         Storage::disk('public')->assertMissing($old);
         Storage::disk('public')->assertExists($order->fresh()->bukti_pembayaran);
@@ -119,7 +119,7 @@ class PaymentTest extends TestCase
         $order = $this->checkout(User::factory()->create());
         $other = User::factory()->create();
 
-        $this->actingAs($other)->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')])
+        $this->actingAs($other)->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')])
             ->assertForbidden();
         $this->assertNull($order->fresh()->bukti_pembayaran);
     }
@@ -130,18 +130,18 @@ class PaymentTest extends TestCase
         $u = User::factory()->create();
 
         $cod = $this->checkout($u, 'cod');
-        $this->post("/orders/{$cod->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')])
+        $this->post("/orders/{$cod->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')])
             ->assertSessionHas('error');
         $this->assertNull($cod->fresh()->bukti_pembayaran);
 
         $paid = $this->checkout($u, 'transfer');
         $paid->update(['status_pembayaran' => 'lunas']);
-        $this->post("/orders/{$paid->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')])
+        $this->post("/orders/{$paid->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')])
             ->assertSessionHas('error');
 
         $cancelled = $this->checkout($u, 'transfer');
         $cancelled->update(['status' => 'dibatalkan']);
-        $this->post("/orders/{$cancelled->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')])
+        $this->post("/orders/{$cancelled->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')])
             ->assertSessionHas('error');
         $this->assertNull($cancelled->fresh()->bukti_pembayaran);
     }
@@ -151,7 +151,7 @@ class PaymentTest extends TestCase
         Storage::fake('public');
         $u = User::factory()->create();
         $order = $this->checkout($u);
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')]);
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')]);
 
         $this->actingAs($this->admin())->get("/admin/orders/{$order->id}")
             ->assertOk()->assertSee('Bukti pembayaran dari pelanggan')->assertSee('Menunggu Verifikasi');
@@ -171,13 +171,13 @@ class PaymentTest extends TestCase
         Storage::fake('public');
         $u = User::factory()->create();
         $order = $this->checkout($u);
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('b.jpg')]);
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg')]);
 
         $this->actingAs($this->admin())->patch("/admin/orders/{$order->id}/payment", ['status_pembayaran' => 'ditolak']);
         $this->assertNull($order->fresh()->dibayar_at);
 
         $this->actingAs($u)->get('/orders')->assertSee('ditolak admin')->assertSee('Unggah bukti transfer');
-        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->image('c.jpg')]);
+        $this->post("/orders/{$order->id}/bukti", ['bukti' => UploadedFile::fake()->create('c.jpg', 100, 'image/jpeg')]);
         $this->assertSame('menunggu_verifikasi', $order->fresh()->status_pembayaran);
     }
 

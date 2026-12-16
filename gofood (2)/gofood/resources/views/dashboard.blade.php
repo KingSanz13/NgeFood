@@ -173,9 +173,9 @@
                             @foreach ($recommendedMenus as $menu)
                                 <div class="flex items-center gap-3.5 rounded-2xl border border-denim-100 bg-white p-3.5 shadow-soft hover:shadow-card transition">
                                     @if ($menu->gambar)
-                                        <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->nama }}" class="h-16 w-16 rounded-xl object-cover shrink-0">
+                                        <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->nama }}" class="h-16 w-16 shrink-0 rounded-full border-2 border-[#80B93F] object-cover">
                                     @else
-                                        <x-menu-artwork :kategori="$menu->kategori" :nama="$menu->nama" class="h-16 w-16 rounded-xl shrink-0 [&_.text-4xl]:text-2xl [&_.h-16]:h-10 [&_.h-16]:w-10 [&_.uppercase]:hidden" />
+                                        <x-menu-artwork :kategori="$menu->kategori" :nama="$menu->nama" class="h-16 w-16 shrink-0 rounded-full border-2 border-[#80B93F] [&_.text-4xl]:text-2xl [&_.h-16]:h-10 [&_.h-16]:w-10 [&_.uppercase]:hidden" />
                                     @endif
                                     <div class="min-w-0 flex-1">
                                         <p class="text-[11px] font-semibold text-denim-600">{{ $menu->kategori }}</p>

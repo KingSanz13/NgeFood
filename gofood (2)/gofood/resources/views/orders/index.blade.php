@@ -106,7 +106,14 @@
                                     @foreach ($order->details as $detail)
                                         <tr>
                                             <td class="px-4 py-3 font-semibold text-denim-900">
-                                                {{ $detail->menu?->nama ?? 'Menu sudah dihapus' }}
+                                                <div class="flex items-center gap-3">
+                                                    @if ($detail->menu?->gambar)
+                                                        <img src="{{ asset('storage/' . $detail->menu->gambar) }}" alt="" class="h-10 w-10 shrink-0 rounded-full border-2 border-[#80B93F] object-cover">
+                                                    @else
+                                                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-[#80B93F] bg-[#F8FAF5]" aria-hidden="true">🍽️</span>
+                                                    @endif
+                                                    <span>{{ $detail->menu?->nama ?? 'Menu sudah dihapus' }}</span>
+                                                </div>
                                             </td>
                                             <td class="px-4 py-3 text-slate-600 whitespace-nowrap">
                                                 Rp {{ number_format($detail->harga, 0, ',', '.') }}

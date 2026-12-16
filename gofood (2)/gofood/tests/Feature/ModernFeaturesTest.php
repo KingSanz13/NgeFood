@@ -122,6 +122,34 @@ class ModernFeaturesTest extends TestCase
         $this->assertSame(1, $voucher->fresh()->used_count);
     }
 
+    public function test_cart_summary_returns_session_items_and_rupiah_totals(): void
+    {
+        $user = User::factory()->create();
+        $menu = $this->menu(['harga' => 27500]);
+        Voucher::create([
+            'code' => 'DRAWER10',
+            'nama' => 'Diskon Drawer',
+            'type' => 'fixed',
+            'value' => 5000,
+            'min_order' => 10000,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->withSession(['cart' => [$menu->id => 2]])
+            ->postJson(route('cart.voucher.apply'), ['code' => 'drawer10'])
+            ->assertOk()
+            ->assertJsonPath('message', 'Voucher DRAWER10 berhasil diterapkan!');
+
+        $this->getJson(route('cart.summary'))
+            ->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('items.0.name', $menu->nama)
+            ->assertJsonPath('subtotal', 55000)
+            ->assertJsonPath('discount', 5000)
+            ->assertJsonPath('total', 50000)
+            ->assertJsonPath('voucher.code', 'DRAWER10');
+    }
+
     public function test_voucher_rejects_below_minimum_order(): void
     {
         $user = User::factory()->create();
@@ -230,6 +258,78 @@ class ModernFeaturesTest extends TestCase
             'order_id' => $order->id,
             'rating' => 5,
         ]);
+    }
+
+    public function test_cancelling_order_restores_voucher_quota(): void
+    {
+        $user = User::factory()->create();
+        $menu = $this->menu(['harga' => 30000]);
+        $voucher = Voucher::create([
+            'code' => 'RESTORE10',
+            'nama' => 'Promo Uji',
+            'type' => 'fixed',
+            'value' => 10000,
+            'min_order' => 10000,
+            'quota' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->withSession([
+            'cart' => [$menu->id => 1],
+            'cart_voucher' => $voucher->code,
+        ])->post('/orders', [
+            'alamat' => 'Jl. Uji',
+            'metode_pembayaran' => 'cod',
+        ]);
+
+        $order = Order::first();
+        $this->assertSame(1, $voucher->fresh()->used_count);
+
+        $this->actingAs($user)->patch(route('orders.cancel', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, $voucher->fresh()->used_count);
+        $this->assertSame('dibatalkan', $order->fresh()->status);
+    }
+
+    public function test_deleting_default_address_selects_replacement(): void
+    {
+        $user = User::factory()->create();
+        $first = Address::create([
+            'user_id' => $user->id,
+            'label' => 'Rumah',
+            'alamat' => 'Jl. Rumah',
+            'is_default' => true,
+        ]);
+        $second = Address::create([
+            'user_id' => $user->id,
+            'label' => 'Kantor',
+            'alamat' => 'Jl. Kantor',
+            'is_default' => false,
+        ]);
+
+        $this->actingAs($user)->delete(route('addresses.destroy', $first))
+            ->assertRedirect();
+
+        $this->assertTrue((bool) $second->fresh()->is_default);
+        $this->assertDatabaseMissing('addresses', ['id' => $first->id]);
+    }
+
+    public function test_admin_cannot_move_order_status_backward(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create();
+        $menu = $this->menu();
+
+        $this->actingAs($user)->withSession(['cart' => [$menu->id => 1]])
+            ->post('/orders', ['alamat' => 'Jl. Uji', 'metode_pembayaran' => 'cod']);
+        $order = Order::first();
+        $order->update(['status' => 'dikirim']);
+
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'diproses'])
+            ->assertSessionHas('error');
+
+        $this->assertSame('dikirim', $order->fresh()->status);
     }
 
     public function test_admin_can_toggle_menu_manage_vouchers_and_view_analytics(): void

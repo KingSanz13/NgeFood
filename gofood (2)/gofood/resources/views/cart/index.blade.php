@@ -47,10 +47,10 @@
                                         <div class="flex items-center gap-4 min-w-0">
                                             @if ($item->menu->gambar)
                                                 <img src="{{ asset('storage/' . $item->menu->gambar) }}" alt="{{ $item->menu->nama }}"
-                                                     class="h-16 w-16 rounded-2xl object-cover shrink-0 border border-denim-100">
+                                                     class="h-16 w-16 rounded-full object-cover shrink-0 border-[3px] border-[#80B93F] shadow-sm">
                                             @else
                                                 <x-menu-artwork :kategori="$item->menu->kategori" :nama="$item->menu->nama"
-                                                                class="h-16 w-16 rounded-2xl shrink-0 [&_.text-4xl]:text-2xl [&_.h-16]:h-10 [&_.h-16]:w-10 [&_.uppercase]:hidden" />
+                                                                class="h-16 w-16 rounded-full shrink-0 border-[3px] border-[#80B93F] [&_.text-4xl]:text-2xl [&_.h-16]:h-10 [&_.h-16]:w-10 [&_.uppercase]:hidden" />
                                             @endif
 
                                             <div class="min-w-0">

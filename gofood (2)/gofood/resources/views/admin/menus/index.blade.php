@@ -65,10 +65,10 @@
                                     <div class="flex items-center gap-3.5">
                                         @if ($menu->gambar)
                                             <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->nama }}"
-                                                 class="w-14 h-14 object-cover rounded-xl border border-denim-100 shrink-0">
+                                                 class="h-14 w-14 shrink-0 rounded-full border-2 border-[#80B93F] object-cover">
                                         @else
                                             <x-menu-artwork :kategori="$menu->kategori" :nama="$menu->nama"
-                                                            class="w-14 h-14 rounded-xl shrink-0 [&_.text-4xl]:text-xl [&_.h-16]:h-9 [&_.h-16]:w-9 [&_.uppercase]:hidden" />
+                                                            class="h-14 w-14 shrink-0 rounded-full border-2 border-[#80B93F] [&_.text-4xl]:text-xl [&_.h-16]:h-9 [&_.h-16]:w-9 [&_.uppercase]:hidden" />
                                         @endif
                                         <div>
                                             <div class="flex items-center gap-2">

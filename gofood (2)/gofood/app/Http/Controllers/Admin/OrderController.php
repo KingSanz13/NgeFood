@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Voucher;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
@@ -56,7 +58,33 @@ class OrderController extends Controller
             'status' => ['required', Rule::in(['pending', 'diproses', 'dikirim', 'selesai', 'dibatalkan'])],
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        $sequence = ['pending' => 1, 'diproses' => 2, 'dikirim' => 3, 'selesai' => 4];
+        $current = $sequence[$order->status] ?? 0;
+        $next = $sequence[$validated['status']] ?? 0;
+
+        if ($order->status === 'dibatalkan') {
+            return back()->with('error', 'Pesanan yang sudah dibatalkan tidak dapat diproses kembali.');
+        }
+
+        if ($validated['status'] === 'dibatalkan' && $order->status === 'selesai') {
+            return back()->with('error', 'Pesanan yang sudah selesai tidak dapat dibatalkan.');
+        }
+
+        if ($next > 0 && $current > 0 && $next < $current) {
+            return back()->with('error', 'Status pesanan tidak boleh mundur.');
+        }
+
+        DB::transaction(function () use ($order, $validated) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked->update(['status' => $validated['status']]);
+
+            if ($validated['status'] === 'dibatalkan' && $locked->voucher_code) {
+                $voucher = Voucher::where('code', $locked->voucher_code)->lockForUpdate()->first();
+                if ($voucher && $voucher->used_count > 0) {
+                    $voucher->decrement('used_count');
+                }
+            }
+        });
 
         return redirect()
             ->route('admin.orders.show', $order)

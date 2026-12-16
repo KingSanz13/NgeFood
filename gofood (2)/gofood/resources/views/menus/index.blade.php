@@ -1,12 +1,4 @@
 @php
-    // Ikon sederhana per kategori (kategori yang tidak dikenal memakai ikon piring)
-    $ikon = [
-        'makanan' => '🍛', 'minuman' => '🥤', 'kopi' => '☕', 'coffee' => '☕',
-        'drink' => '🥤', 'fast food' => '🍔', 'cake' => '🍰', 'kue' => '🍰',
-        'snack' => '🍟', 'camilan' => '🍟', 'dessert' => '🍨', 'sushi' => '🍣',
-    ];
-    $ikonKategori = fn ($nama) => $ikon[strtolower($nama)] ?? '🍽️';
-
     $menuPayloads = $menus->mapWithKeys(function ($menu) {
         return [
             $menu->id => [
@@ -61,6 +53,29 @@
             menus: @js($menuPayloads),
             selected: null,
             modalQty: 1,
+            cartMessage: '',
+            async addMenuToCart(url, quantity = 1) {
+                this.cartMessage = '';
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ jumlah: quantity })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Menu gagal ditambahkan ke keranjang.');
+                    this.cartMessage = data.message;
+                    window.dispatchEvent(new CustomEvent('ngefood-cart-updated'));
+                    window.dispatchEvent(new CustomEvent('ngefood-open-cart'));
+                    setTimeout(() => this.cartMessage = '', 3000);
+                } catch (error) {
+                    this.cartMessage = error.message || 'Menu gagal ditambahkan ke keranjang.';
+                }
+            },
             favorites: @js($favoriteIds),
             openDetail(id) {
                 this.selected = this.menus[id] ?? null;
@@ -199,29 +214,35 @@
                 @endif
             </div>
 
-            <div class="no-scrollbar mb-8 flex gap-3 overflow-x-auto px-1 pb-2 pt-1">
+            <div class="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-2">
                 <a href="{{ route('menus.index', array_filter(['q' => $cari, 'sort' => $sort !== 'terbaru' ? $sort : null, 'favorit' => $hanyaFavorit ? 1 : null])) }}"
-                   class="group flex w-20 shrink-0 flex-col items-center gap-2 text-center">
-                    <span class="flex h-16 w-16 items-center justify-center rounded-2xl text-2xl shadow-soft transition
-                                 {{ !$kategori ? 'bg-denim-700 text-white ring-2 ring-denim-600 ring-offset-2' : 'bg-white border border-denim-100 group-hover:border-denim-300' }}">🍴</span>
-                    <span class="text-xs font-bold {{ !$kategori ? 'text-denim-800' : 'text-slate-600' }}">Semua</span>
+                   @class([
+                       'shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold transition',
+                       'bg-[#80B93F] text-white shadow-sm' => !$kategori,
+                       'border border-[#80B93F]/20 bg-white text-[#777777] hover:border-[#80B93F] hover:text-[#1A1A1A]' => $kategori,
+                   ])>
+                    Semua
                 </a>
 
                 @foreach ($daftarKategori as $nama)
                     <a href="{{ route('menus.index', array_filter(['kategori' => $nama, 'q' => $cari, 'sort' => $sort !== 'terbaru' ? $sort : null, 'favorit' => $hanyaFavorit ? 1 : null])) }}"
-                       class="group flex w-20 shrink-0 flex-col items-center gap-2 text-center">
-                        <span class="flex h-16 w-16 items-center justify-center rounded-2xl text-2xl shadow-soft transition
-                                     {{ $kategori === $nama ? 'bg-denim-700 text-white ring-2 ring-denim-600 ring-offset-2' : 'bg-white border border-denim-100 group-hover:border-denim-300' }}">{{ $ikonKategori($nama) }}</span>
-                        <span class="text-xs font-bold line-clamp-1 {{ $kategori === $nama ? 'text-denim-800' : 'text-slate-600' }}">{{ $nama }}</span>
+                       @class([
+                           'shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold transition',
+                           'bg-[#80B93F] text-white shadow-sm' => $kategori === $nama,
+                           'border border-[#80B93F]/20 bg-white text-[#777777] hover:border-[#80B93F] hover:text-[#1A1A1A]' => $kategori !== $nama,
+                       ])>
+                        {{ $nama }}
                     </a>
                 @endforeach
             </div>
 
             {{-- ===== Daftar menu ===== --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div x-show="cartMessage" x-cloak x-text="cartMessage" role="status" aria-live="polite"
+                 class="mb-5 rounded-2xl border border-[#80B93F]/20 bg-white px-4 py-3 text-sm font-semibold text-[#527C28] shadow-soft"></div>
+            <div class="mt-24 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse ($menus as $menu)
-                    <div class="group flex flex-col overflow-hidden rounded-2xl border border-denim-100 bg-white shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-card">
-                        <div class="relative h-52 overflow-hidden cursor-pointer" @click="openDetail({{ $menu->id }})">
+                    <article class="group flex flex-col overflow-visible rounded-2xl bg-white px-6 pb-6 pt-0 shadow-[0_10px_30px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-card">
+                        <div class="relative mx-auto -mt-16 h-32 w-32 cursor-pointer overflow-hidden rounded-full border-4 border-[#80B93F] bg-[#F8FAF5] shadow-md" @click="openDetail({{ $menu->id }})">
                             @if ($menu->gambar)
                                 <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->nama }}"
                                      class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
@@ -230,37 +251,26 @@
                                                 class="h-full w-full transition duration-500 group-hover:scale-105" />
                             @endif
 
-                            {{-- Top Left Badges --}}
-                            <div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                                <span class="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-denim-900 shadow-sm backdrop-blur-sm">
-                                    {{ $menu->kategori }}
-                                </span>
-                                @if ($menu->badge)
-                                    <span class="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-denim-950 shadow-sm">
-                                        {{ $menu->badge }}
-                                    </span>
-                                @endif
-                            </div>
-
-                            {{-- Top Right Favorite Heart --}}
                             <button type="button"
                                     @click.stop="toggleFav({{ $menu->id }}, '{{ route('favorites.toggle', $menu) }}')"
                                     aria-label="Simpan favorit"
-                                    class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm hover:scale-110 transition">
+                                    class="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm hover:scale-110 transition">
                                 <span x-text="isFav({{ $menu->id }}) ? '❤️' : '🤍'" class="text-base leading-none">
                                     {{ in_array($menu->id, $favoriteIds, true) ? '❤️' : '🤍' }}
                                 </span>
                             </button>
-
-                            {{-- Bottom Prep Time Pill --}}
-                            <span class="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-denim-950/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                                ⏱ {{ $menu->prep_time ?? 15 }} mnt
-                            </span>
                         </div>
 
-                        <div class="flex flex-1 flex-col p-5">
+                        <div class="flex flex-1 flex-col pt-4 text-center">
+                            <div class="mb-2 flex flex-wrap justify-center gap-1.5">
+                                <span class="rounded-full bg-[#F8FAF5] px-2.5 py-1 text-[10px] font-semibold text-[#527C28]">{{ $menu->kategori }}</span>
+                                @if ($menu->badge)
+                                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">{{ $menu->badge }}</span>
+                                @endif
+                                <span class="rounded-full bg-[#F8FAF5] px-2.5 py-1 text-[10px] font-medium text-[#777777]">⏱ {{ $menu->prep_time ?? 15 }} mnt</span>
+                            </div>
                             <div class="flex items-start justify-between gap-2">
-                                <h3 class="font-extrabold text-lg text-denim-900 leading-snug cursor-pointer hover:text-denim-700"
+                                <h3 class="w-full cursor-pointer text-base font-semibold leading-snug text-[#1A1A1A] hover:text-[#6FA332]"
                                     @click="openDetail({{ $menu->id }})">
                                     {{ $menu->nama }}
                                 </h3>
@@ -271,11 +281,11 @@
                                 @endif
                             </div>
 
-                            <p class="mt-1.5 text-sm text-slate-600 line-clamp-2 flex-1">
+                            <p class="mt-2 line-clamp-2 min-h-10 flex-1 text-xs leading-5 text-[#777777]">
                                 {{ $menu->deskripsi ?: 'Disiapkan segar dengan bahan pilihan berkualitas.' }}
                             </p>
 
-                            <div class="mt-3 flex items-center gap-3 text-xs text-slate-500">
+                            <div class="mt-3 flex items-center justify-center gap-3 text-xs text-[#777777]">
                                 @if ($menu->sold_total > 0)
                                     <span>🔥 Terjual {{ $menu->sold_total }}</span>
                                 @endif
@@ -284,10 +294,10 @@
                                 @endif
                             </div>
 
-                            <div class="mt-4 flex items-center justify-between gap-3 border-t border-denim-50 pt-4">
-                                <div>
-                                    <p class="text-[11px] text-slate-400">Harga</p>
-                                    <p class="text-lg font-extrabold text-denim-900">Rp {{ number_format($menu->harga, 0, ',', '.') }}</p>
+                            <div class="mt-4 flex items-center justify-between gap-3 border-t border-[#80B93F]/10 pt-4">
+                                <div class="text-left">
+                                    <p class="text-[11px] text-[#777777]">Harga</p>
+                                    <p class="text-base font-bold text-[#80B93F]">Rp {{ number_format($menu->harga, 0, ',', '.') }}</p>
                                 </div>
 
                                 <div class="flex items-center gap-2">
@@ -295,17 +305,14 @@
                                             class="rounded-xl border border-denim-200 bg-denim-50 px-3 py-2 text-xs font-bold text-denim-700 hover:bg-denim-100 transition">
                                         Detail
                                     </button>
-                                    <form action="{{ route('cart.add', $menu) }}" method="POST">
-                                        @csrf
-                                        <button type="submit"
-                                                class="rounded-xl bg-denim-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-denim-800 transition">
+                                    <button type="button" @click="addMenuToCart('{{ route('cart.add', $menu) }}')"
+                                                class="rounded-full bg-[#80B93F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#6FA332]">
                                             + Tambah ke Keranjang
-                                        </button>
-                                    </form>
+                                    </button>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </article>
                 @empty
                     <div class="col-span-full rounded-3xl border border-denim-100 bg-white p-12 text-center shadow-soft">
                         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-denim-50 text-3xl mb-4">🍽️</div>
@@ -392,8 +399,7 @@
                             </template>
 
                             {{-- Add with qty --}}
-                            <form :action="selected.cart_url" method="POST" class="flex flex-wrap items-center justify-between gap-4 border-t border-denim-100 pt-4">
-                                @csrf
+                            <form :action="selected.cart_url" method="POST" @submit.prevent="addMenuToCart(selected.cart_url, modalQty)" class="flex flex-wrap items-center justify-between gap-4 border-t border-denim-100 pt-4">
                                 <div>
                                     <p class="text-xs text-slate-400">Harga satuan</p>
                                     <p class="text-xl font-extrabold text-denim-900">Rp <span x-text="selected.harga_fmt"></span></p>
@@ -420,6 +426,7 @@
         @if ($cartCount > 0)
             <div class="fixed inset-x-4 bottom-20 sm:bottom-6 z-30 mx-auto max-w-xl">
                 <a href="{{ route('cart.index') }}"
+                   @click.prevent="window.dispatchEvent(new CustomEvent('ngefood-open-cart'))"
                    class="flex items-center justify-between gap-4 rounded-2xl bg-denim-900 px-5 py-3.5 text-white shadow-2xl ring-1 ring-white/15 hover:bg-denim-800 transition">
                     <div class="flex items-center gap-3">
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-sm font-extrabold text-denim-950">

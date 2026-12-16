@@ -1,314 +1,330 @@
+@php
+    $featuredCards = $featuredMenus->take(4);
+    $featuredPhotoIds = [
+        'photo-1568901346375-23c9450c58cd',
+        'photo-1579751626657-72bc17010498',
+        'photo-1512058564366-18510be2db19',
+        'photo-1488477181946-6428a0291777',
+    ];
+    $specialMenus = [
+        ['name' => 'Salads', 'price' => 28000, 'image' => 'photo-1512621776951-a57141f2eefd'],
+        ['name' => 'Egg Masala', 'price' => 32000, 'image' => 'photo-1512058564366-18510be2db19'],
+        ['name' => 'Fried Fish', 'price' => 40000, 'image' => 'photo-1519708227418-c8fd9a32b7a2'],
+    ];
+    $cartCount = auth()->check() ? array_sum(session('cart', [])) : 0;
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="id">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>GoFood — Pesan Makanan Favoritmu Tanpa Antre</title>
-
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800|figtree:400,500,600&display=swap" rel="stylesheet" />
-
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#80B93F">
+        <title>Ngefood — Makanan Sehat, Diantar Segar</title>
+        <meta name="description" content="Discover fresh, healthy dishes at Ngefood. Order your favorite food for fast delivery.">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-denim-900 antialiased bg-denim-50 selection:bg-denim-700 selection:text-white">
+    <body class="overflow-x-hidden bg-white font-poppins text-[#1A1A1A] antialiased"
+          x-data="{ toast: '', cartCount: {{ $cartCount }}, toastTimer: null,
+            notify(message) {
+                this.toast = message;
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => this.toast = '', 3200);
+            },
+            async addToCart(url) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Menu gagal ditambahkan.');
+                    this.cartCount = data.cart_count;
+                    this.notify(data.message);
+                } catch (error) {
+                    this.notify(error.message || 'Tidak dapat menambahkan menu.');
+                }
+            }
+          }">
+        <svg class="pointer-events-none fixed -left-5 top-[34%] z-0 hidden h-36 w-28 text-[#80B93F]/20 lg:block" viewBox="0 0 120 160" fill="none" aria-hidden="true">
+            <path d="M12 146C19 83 48 32 107 12 104 70 76 121 12 146Z" fill="currentColor"/>
+            <path d="M14 145 88 39" stroke="white" stroke-opacity=".65" stroke-width="2"/>
+            <path d="M8 84C26 49 54 28 91 19 75 54 48 77 8 84Z" fill="currentColor"/>
+        </svg>
+        <svg class="pointer-events-none fixed -right-5 top-[66%] z-0 hidden h-40 w-28 rotate-12 text-[#80B93F]/20 lg:block" viewBox="0 0 120 160" fill="none" aria-hidden="true">
+            <path d="M108 146C101 83 72 32 13 12 16 70 44 121 108 146Z" fill="currentColor"/>
+            <path d="m106 145-74-106" stroke="white" stroke-opacity=".65" stroke-width="2"/>
+            <path d="M112 84C94 49 66 28 29 19c16 35 43 58 83 65Z" fill="currentColor"/>
+        </svg>
 
-        {{-- Sticky Glass Header --}}
-        <header class="sticky top-0 z-50 border-b border-white/10 bg-denim-950/90 backdrop-blur-md">
-            <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-                <a href="/" class="flex items-center gap-3 group">
-                    <x-application-logo class="h-9 w-9 text-denim-600 transition-transform duration-200 group-hover:scale-105" />
-                    <span class="text-xl font-extrabold tracking-tight text-white">GoFood</span>
+        <header class="relative z-20">
+            <nav class="mx-auto flex h-[82px] max-w-7xl items-center justify-between px-5 sm:px-8">
+                <a href="/" class="flex items-center gap-2.5" aria-label="Ngefood home">
+                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#1A1A1A] text-white">
+                        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" aria-hidden="true">
+                            <path d="M4 13h16c0 4.4-3.6 8-8 8s-8-3.6-8-8Z" fill="currentColor"/>
+                            <path d="M8 10c-1-1.6 1-2.4 0-4m4 4c-1-1.6 1-2.4 0-4m4 4c-1-1.6 1-2.4 0-4" stroke="#80B93F" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="text-xl font-extrabold tracking-tight">NGEFOOD</span>
                 </a>
-
-                <div class="hidden md:flex items-center gap-8 text-sm font-medium text-denim-200">
-                    <a href="#menu-unggulan" class="hover:text-white transition">Menu Unggulan</a>
-                    <a href="#promo" class="hover:text-white transition">Promo</a>
-                    <a href="#cara-kerja" class="hover:text-white transition">Cara Pesan</a>
-                </div>
-
-                <nav class="flex items-center gap-2.5">
+                <div class="hidden items-center gap-8 text-sm font-medium text-[#555] md:flex">
+                    <a href="/" class="transition hover:text-[#6FA332]">Beranda</a>
+                    <a href="#featured-menu" class="transition hover:text-[#6FA332]">Menu</a>
+                    <a href="#promo" class="transition hover:text-[#6FA332]">Promo Voucher</a>
                     @auth
-                        <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}"
-                           class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-bold text-denim-900 shadow-sm hover:bg-denim-50 transition">
-                            Buka beranda
-                            <span aria-hidden="true">&rarr;</span>
-                        </a>
+                        <a href="{{ route('orders.index') }}" class="transition hover:text-[#6FA332]">Pesanan Saya</a>
                     @else
-                        <a href="{{ route('login') }}"
-                           class="rounded-full px-4 py-2 text-sm font-semibold text-denim-100 hover:bg-white/10 hover:text-white transition">
-                            Masuk
-                        </a>
-                        @if (Route::has('register'))
-                            <a href="{{ route('register') }}"
-                               class="rounded-full bg-amber-400 px-5 py-2 text-sm font-bold text-denim-950 shadow-sm hover:bg-amber-300 transition">
-                                Daftar Gratis
-                            </a>
-                        @endif
+                        <a href="{{ route('login') }}" class="transition hover:text-[#6FA332]">Pesanan Saya</a>
                     @endauth
-                </nav>
-            </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    @auth
+                        <a href="{{ route('cart.index') }}"
+                           class="relative grid h-11 w-11 place-items-center rounded-full border border-gray-200 text-[#1A1A1A] transition hover:border-[#80B93F] hover:text-[#6FA332]"
+                           aria-label="Buka keranjang belanja">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21 8H6"/>
+                                <circle cx="10" cy="20" r="1"/>
+                                <circle cx="18" cy="20" r="1"/>
+                            </svg>
+                            <span x-show="cartCount > 0" x-text="cartCount" x-cloak class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#80B93F] px-1 text-[10px] font-bold text-white"></span>
+                        </a>
+                        <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="rounded-full bg-[#80B93F] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6FA332]">Akun Saya</a>
+                    @else
+                        <a href="{{ route('login') }}" class="hidden px-3 py-2 text-sm font-semibold text-[#333] transition hover:text-[#6FA332] sm:inline-flex">Log In</a>
+                        <a href="{{ route('register') }}" class="rounded-full bg-[#80B93F] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6FA332]">Join Us</a>
+                    @endauth
+                </div>
+            </nav>
         </header>
 
-        {{-- Hero Section --}}
-        <section class="relative overflow-hidden bg-gradient-to-br from-denim-950 via-denim-900 to-denim-800 pb-20 pt-12 sm:pb-28 sm:pt-20">
-            <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-amber-400/15 blur-3xl"></div>
-            <div class="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-denim-500/20 blur-3xl"></div>
-
-            <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="grid items-center gap-12 lg:grid-cols-12">
-                    <div class="lg:col-span-7">
-                        <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-amber-300 backdrop-blur-sm">
-                            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            {{ $totalAvailableMenus > 0 ? $totalAvailableMenus . '+ Menu Segar Siap Dipesan Hari Ini' : 'Kuliner Segar Siap Antar Setiap Hari' }}
-                        </div>
-
-                        <h1 class="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                            Pesan makanan favoritmu <span class="text-amber-300">tanpa antre</span>
+        <main class="relative">
+            <section class="relative isolate overflow-hidden">
+                <div class="pointer-events-none absolute -right-[17rem] -top-[31rem] -z-10 hidden h-[760px] w-[1000px] rotate-[-13deg] rounded-[48%] bg-[#80B93F] lg:block"></div>
+                <div class="mx-auto grid min-h-[510px] max-w-7xl items-center gap-4 px-5 pb-10 pt-8 sm:px-8 md:grid-cols-[1fr_.95fr] lg:min-h-[590px] lg:pb-20 lg:pt-12">
+                    <div class="relative z-10 py-8 md:py-0">
+                        <span class="mb-4 inline-block rounded-full border border-gray-800 px-4 py-1 text-xs font-medium text-[#1A1A1A]">Hungry? Lapar?</span>
+                        <h1 class="max-w-[650px] text-4xl font-extrabold uppercase leading-tight tracking-tight text-[#1A1A1A] sm:text-5xl lg:text-6xl">
+                            Just come to Ngefood &amp; order
                         </h1>
-
-                        <p class="mt-5 max-w-xl text-base leading-relaxed text-denim-200 sm:text-lg">
-                            Pilih hidangan pilihan, gunakan kode voucher promo, lalu bayar fleksibel lewat COD atau transfer bank. Pantau status masakan hingga tiba di depan pintu.
+                        <p class="mt-4 mb-8 max-w-md text-sm leading-6 text-[#777777] sm:text-base">
+                            Temukan hidangan sehat, lezat, dan berkualitas terbaik. Pesan sekarang untuk memuaskan seleramu.
+                            <span class="mt-2 block text-xs">Here You Will Find All The Best Quality And Pure Food. Order Now To Satisfy Your Hunger Pangs.</span>
                         </p>
-
-                        <div class="mt-8 flex flex-wrap items-center gap-3.5">
+                        <div class="flex flex-wrap items-center gap-3">
                             @auth
-                                <a href="{{ route('menus.index') }}"
-                                   class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-7 py-3.5 text-sm font-bold text-denim-950 shadow-lg hover:bg-amber-300 transition">
-                                    Lihat menu sekarang
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                <a href="#featured-menu" class="inline-flex items-center gap-2 rounded-full bg-[#80B93F] px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#6FA332]">
+                                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21 8H6"/>
+                                        <circle cx="10" cy="20" r="1"/>
+                                        <circle cx="18" cy="20" r="1"/>
                                     </svg>
+                                    Pesan Sekarang
                                 </a>
                             @else
-                                @if (Route::has('register'))
-                                    <a href="{{ route('register') }}"
-                                       class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-7 py-3.5 text-sm font-bold text-denim-950 shadow-lg hover:bg-amber-300 transition">
-                                        Daftar dan mulai pesan
-                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </a>
-                                @endif
-                                <a href="{{ route('login') }}"
-                                   class="rounded-full border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/15 transition">
-                                    Masuk ke Akun
-                                </a>
+                                <a href="{{ route('login') }}" class="rounded-full bg-[#80B93F] px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#6FA332]">Pesan Sekarang</a>
                             @endauth
+                            <a href="{{ route('menus.index') }}" class="rounded-full border border-gray-400 px-7 py-3 text-sm font-semibold text-[#1A1A1A] transition hover:border-[#1A1A1A]">Jelajahi Menu <span aria-hidden="true">→</span></a>
                         </div>
-
-                        <div class="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-7 max-w-lg">
-                            <div>
-                                <p class="text-2xl font-extrabold text-white">15-25<span class="text-sm font-semibold text-amber-300"> mnt</span></p>
-                                <p class="text-xs text-denim-300 mt-0.5">Estimasi penyajian</p>
-                            </div>
-                            <div>
-                                <p class="text-2xl font-extrabold text-white">COD / Bank</p>
-                                <p class="text-xs text-denim-300 mt-0.5">Pembayaran aman</p>
-                            </div>
-                            <div>
-                                <p class="text-2xl font-extrabold text-white">Real-time</p>
-                                <p class="text-xs text-denim-300 mt-0.5">Lacak status order</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Visual Showcase Card --}}
-                    <div class="lg:col-span-5">
-                        <div class="relative mx-auto max-w-md">
-                            <div class="rounded-3xl border border-white/15 bg-white/10 p-5 shadow-2xl backdrop-blur-xl">
-                                <div class="flex items-center justify-between mb-4">
-                                    <div>
-                                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-300">Rekomendasi Chef</p>
-                                        <h2 class="text-lg font-bold text-white">Menu Terpopuler</h2>
-                                    </div>
-                                    <span class="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-300 border border-emerald-400/30">
-                                        Buka Sekarang
-                                    </span>
-                                </div>
-
-                                <div class="space-y-3">
-                                    @forelse ($featuredMenus->take(3) as $item)
-                                        <div class="flex items-center gap-3.5 rounded-2xl bg-white/95 p-3 shadow-sm">
-                                            @if ($item->gambar)
-                                                <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->nama }}" class="h-14 w-14 rounded-xl object-cover shrink-0">
-                                            @else
-                                                <x-menu-artwork :kategori="$item->kategori" :nama="$item->nama" class="h-14 w-14 rounded-xl shrink-0 [&_.text-4xl]:text-2xl [&_.h-16]:h-10 [&_.h-16]:w-10 [&_.uppercase]:hidden" />
-                                            @endif
-                                            <div class="min-w-0 flex-1">
-                                                <p class="truncate text-sm font-bold text-denim-900">{{ $item->nama }}</p>
-                                                <div class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                                                    <span>{{ $item->kategori }}</span>
-                                                    <span>•</span>
-                                                    <span>⏱ {{ $item->prep_time ?? 15 }} mnt</span>
-                                                </div>
-                                            </div>
-                                            <span class="shrink-0 text-sm font-extrabold text-denim-800">
-                                                Rp {{ number_format($item->harga, 0, ',', '.') }}
-                                            </span>
-                                        </div>
-                                    @empty
-                                        <div class="rounded-2xl bg-white/95 p-5 text-center text-sm text-slate-600">
-                                            Beragam pilihan makanan & minuman segar menantimu.
-                                        </div>
-                                    @endforelse
-                                </div>
-                            </div>
-
-                            {{-- Floating badge --}}
-                            <div class="hidden sm:flex animate-float-slow absolute -bottom-5 -left-6 items-center gap-3 rounded-2xl border border-denim-100 bg-white px-4 py-3 shadow-card">
-                                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-xl">🛵</span>
-                                <div>
-                                    <p class="text-xs font-bold text-denim-900">Pesanan Cepat Diproses</p>
-                                    <p class="text-[11px] text-slate-500">Pantau langkah demi langkah</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        {{-- Cara Kerja --}}
-        <section id="cara-kerja" class="mx-auto -mt-10 max-w-7xl px-4 pb-16 sm:-mt-14 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid gap-5 sm:grid-cols-3">
-                <div class="rounded-2xl border border-denim-100 bg-white p-6 shadow-soft hover:shadow-card transition">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-denim-100 text-denim-700 mb-4">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                        </svg>
-                    </div>
-                    <h2 class="text-lg font-bold text-denim-900">1. Pilih menu favorit</h2>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">Cari berdasarkan nama, kategori, rating tertinggi, atau simpan menu favoritmu ke keranjang.</p>
-                </div>
-
-                <div class="rounded-2xl border border-denim-100 bg-white p-6 shadow-soft hover:shadow-card transition">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 mb-4">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                        </svg>
-                    </div>
-                    <h2 class="text-lg font-bold text-denim-900">2. Pakai promo & bayar</h2>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">Gunakan kode voucher diskon, pilih alamat tersimpan, lalu bayar via COD atau transfer bank.</p>
-                </div>
-
-                <div class="rounded-2xl border border-denim-100 bg-white p-6 shadow-soft hover:shadow-card transition">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 mb-4">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <h2 class="text-lg font-bold text-denim-900">3. Pantau real-time</h2>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">Lacak progres dari Menunggu, Diproses, Dikirim, hingga Selesai lengkap dengan struk & ulasan.</p>
-                </div>
-            </div>
-        </section>
-
-        {{-- Promo Vouchers Strip --}}
-        @if ($activeVouchers->isNotEmpty())
-            <section id="promo" class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-                <div class="rounded-3xl bg-gradient-to-r from-denim-800 via-denim-700 to-slate-800 p-6 sm:p-10 text-white shadow-card">
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                        <div>
-                            <span class="inline-flex items-center rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-300/30">
-                                PROMO TERBARU
+                        <div class="mt-8 flex items-center gap-3 text-xs font-medium text-[#777]">
+                            <span class="flex -space-x-2">
+                                @foreach (['photo-1546069901-ba9599a7e63c', 'photo-1565299624946-b28f40a0ae38', 'photo-1551024506-0bccd828d307'] as $avatar)
+                                    <img src="https://images.unsplash.com/{{ $avatar }}?auto=format&amp;fit=crop&amp;w=64&amp;h=64&amp;q=80" alt="" class="h-8 w-8 rounded-full border-2 border-white object-cover" loading="lazy">
+                                @endforeach
                             </span>
-                            <h2 class="mt-3 text-2xl font-extrabold sm:text-3xl">Hemat Lebih Banyak dengan Kode Voucher</h2>
-                            <p class="mt-1.5 text-sm text-denim-200">Masukkan kode berikut saat checkout di halaman Keranjang.</p>
+                            <span><strong class="text-[#1A1A1A]">Pilihan segar</strong> untuk setiap selera</span>
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+                    </div>
+
+                    <div class="relative mx-auto flex h-[350px] w-full max-w-[500px] items-center justify-center sm:h-[420px] lg:h-[500px]">
+                        <div class="relative z-10 h-64 w-64 rounded-full border-[6px] border-[#80B93F] shadow-xl sm:h-80 sm:w-80">
+                            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&amp;fit=crop&amp;w=900&amp;h=900&amp;q=90" alt="Healthy salad bowl with fresh greens and grilled protein" class="h-full w-full rounded-full object-cover" fetchpriority="high">
+                        </div>
+                        @foreach ([
+                            ['image' => 'photo-1568901346375-23c9450c58cd', 'pos' => 'left-[5%] top-[13%]'],
+                            ['image' => 'photo-1565299624946-b28f40a0ae38', 'pos' => 'right-[4%] top-[16%]'],
+                            ['image' => 'photo-1512058564366-18510be2db19', 'pos' => 'left-[0%] bottom-[17%]'],
+                            ['image' => 'photo-1488477181946-6428a0291777', 'pos' => 'right-[1%] bottom-[15%]'],
+                            ['image' => 'photo-1519708227418-c8fd9a32b7a2', 'pos' => 'left-[34%] bottom-[0%]'],
+                        ] as $thumb)
+                            <img src="https://images.unsplash.com/{{ $thumb['image'] }}?auto=format&amp;fit=crop&amp;w=160&amp;h=160&amp;q=80" alt="" class="absolute {{ $thumb['pos'] }} z-20 h-12 w-12 rounded-full border-2 border-white object-cover shadow-md sm:h-14 sm:w-14" loading="lazy">
+                        @endforeach
+                        <svg class="absolute right-[17%] top-[3%] z-20 h-10 w-10 text-[#5c9228]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                            <path d="M5 38C7 17 20 7 42 5 39 27 26 39 5 38Z" fill="currentColor"/>
+                            <path d="M7 39 35 12" stroke="white" stroke-width="1.5"/>
+                        </svg>
+                        <span class="absolute left-[17%] top-[8%] z-20 text-xl text-red-500" aria-hidden="true">✦</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="featured-menu" class="relative z-10 mx-auto max-w-7xl px-5 pb-24 pt-8 sm:px-8 lg:pt-12">
+                <div class="mx-auto mb-2 max-w-xl text-center">
+                    <p class="text-xs font-semibold uppercase tracking-[.2em] text-[#80B93F]">Pilihan dari dapur kami</p>
+                    <h2 class="mt-2 text-2xl font-extrabold uppercase text-[#1A1A1A] sm:text-3xl">Menu Unggulan</h2>
+                </div>
+                <div class="mt-24 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                    @forelse ($featuredCards as $food)
+                        <article class="group rounded-2xl bg-white px-5 pb-5 pt-0 text-center shadow-[0_10px_30px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(0,0,0,0.10)]">
+                            <img src="{{ $food->gambar ? asset('storage/' . $food->gambar) : 'https://images.unsplash.com/' . $featuredPhotoIds[$loop->index % count($featuredPhotoIds)] . '?auto=format&fit=crop&w=480&h=480&q=85' }}" alt="{{ $food->nama }}" class="-mt-16 mx-auto h-32 w-32 rounded-full border-4 border-[#80B93F] object-cover shadow-md transition duration-300 group-hover:scale-105" loading="lazy">
+                            <h3 class="mt-4 text-base font-bold text-[#1A1A1A]">{{ $food->nama }}</h3>
+                            <p class="mx-auto mt-2 min-h-10 max-w-[220px] text-xs leading-5 text-[#777777]">{{ $food->deskripsi ?: 'Hidangan sehat segar yang disiapkan dengan bahan pilihan.' }}</p>
+                            <div class="mt-4 flex items-center justify-between gap-2">
+                                <span class="rounded-full border border-gray-300 px-4 py-1 text-xs font-bold text-[#1A1A1A]">Rp {{ number_format($food->harga, 0, ',', '.') }}</span>
+                                @auth
+                                    <button type="button" @click="addToCart('{{ route('cart.add', $food) }}')" class="rounded-full bg-[#80B93F] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#6FA332]">Beli Sekarang</button>
+                                @else
+                                    <a href="{{ route('login') }}" class="rounded-full bg-[#80B93F] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#6FA332]">Beli Sekarang</a>
+                                @endauth
+                            </div>
+                        </article>
+                    @empty
+                        <div class="col-span-full rounded-2xl bg-white px-6 py-10 text-center shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
+                            <p class="font-semibold text-[#1A1A1A]">Menu unggulan sedang disiapkan.</p>
+                            <p class="mt-1 text-sm text-[#777777]">Jelajahi katalog untuk melihat hidangan yang tersedia.</p>
+                            <a href="{{ route('menus.index') }}" class="mt-4 inline-flex rounded-full bg-[#80B93F] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6FA332]">
+                                Jelajahi Menu
+                            </a>
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+
+            <section id="why-choose-us" class="relative z-10 bg-[#fbfbfb] py-20">
+                <div class="mx-auto max-w-7xl px-5 sm:px-8">
+                    <div class="mx-auto max-w-xl text-center">
+                        <h2 class="text-3xl font-extrabold uppercase text-[#1A1A1A] sm:text-4xl">Why Choose Us?</h2>
+                        <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#777777]">
+                            Kenapa memilih kami? Karena kami menyajikan makanan sehat terbaik dengan pengiriman cepat.
+                        </p>
+                    </div>
+                    <div class="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+                        <article class="rounded-xl bg-white p-8 text-center shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition hover:-translate-y-1">
+                            <svg viewBox="0 0 48 48" class="mx-auto mb-4 h-12 w-12 text-[#80B93F]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 26h34c0 9-7.6 15-17 15S7 35 7 26Z"/>
+                                <path stroke-linecap="round" d="M13 21c-2-2 2-4 0-6m11 6c-2-2 2-4 0-6m11 6c-2-2 2-4 0-6"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 11c2-3 5-4 8-4"/>
+                            </svg>
+                            <h3 class="text-lg font-bold">Serve Healthy Food</h3>
+                            <p class="mt-2 text-sm leading-6 text-[#777777]">Sajian makanan sehat, segar, dan bergizi setiap hari.</p>
+                        </article>
+                        <article class="rounded-xl bg-white p-8 text-center shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition hover:-translate-y-1">
+                            <svg viewBox="0 0 48 48" class="mx-auto mb-4 h-12 w-12 text-[#80B93F]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h21l9 9v22H9V8Z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m24 15 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8L24 15Z"/>
+                            </svg>
+                            <h3 class="text-lg font-bold">Best Quality</h3>
+                            <p class="mt-2 text-sm leading-6 text-[#777777]">Bahan berkualitas premium yang diproses higienis.</p>
+                        </article>
+                        <article class="rounded-xl bg-white p-8 text-center shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition hover:-translate-y-1">
+                            <svg viewBox="0 0 48 48" class="mx-auto mb-4 h-12 w-12 text-[#80B93F]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 14h25v21H4V14Zm25 8h8l7 8v5H29V22Z"/>
+                                <circle cx="13" cy="37" r="4"/>
+                                <circle cx="36" cy="37" r="4"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h16M6 4h13"/>
+                            </svg>
+                            <h3 class="text-lg font-bold">Fast Delivery</h3>
+                            <p class="mt-2 text-sm leading-6 text-[#777777]">Pengantaran cepat langsung ke depan pintu rumahmu.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <section id="promo" class="relative z-10 mx-auto max-w-7xl px-5 py-14 sm:px-8">
+                    <div class="flex flex-col gap-6 rounded-3xl bg-[#80B93F] px-6 py-8 text-white sm:flex-row sm:items-center sm:justify-between sm:px-10">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[.2em] text-white/80">Promo Ngefood</p>
+                            <h2 class="mt-1 text-2xl font-extrabold uppercase">Makan Enak, Lebih Hemat</h2>
+                            <p class="mt-2 text-sm text-white/90">
+                                {{ $activeVouchers->isNotEmpty() ? 'Salin kode promo dan gunakan di keranjang.' : 'Saat ini belum ada voucher aktif. Kunjungi kami lagi untuk promo terbaru.' }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
                             @foreach ($activeVouchers as $voucher)
-                                <div x-data="{ copied: false }" class="flex items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm">
-                                    <div>
-                                        <p class="text-xs text-denim-200">{{ $voucher->nama }}</p>
-                                        <p class="font-mono text-base font-extrabold tracking-wider text-amber-300">{{ $voucher->code }}</p>
-                                    </div>
+                                <div x-data="{ copied: false }" class="rounded-xl border border-white/30 bg-white/10 px-4 py-3">
+                                    <p class="text-xs font-medium text-white/80">{{ $voucher->nama }}</p>
                                     <button type="button"
-                                            @click="navigator.clipboard?.writeText('{{ $voucher->code }}'); copied = true; setTimeout(() => copied = false, 1800)"
-                                            class="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-denim-900 hover:bg-amber-300 transition">
-                                        <span x-text="copied ? 'Tersalin!' : 'Salin'">Salin</span>
-                                    </button>
+                                            @click="navigator.clipboard?.writeText('{{ $voucher->code }}'); copied = true; notify('Kode voucher {{ $voucher->code }} disalin')"
+                                            class="mt-1 font-mono text-sm font-bold"
+                                            x-text="copied ? 'Tersalin!' : '{{ $voucher->code }}'">{{ $voucher->code }}</button>
                                 </div>
                             @endforeach
                         </div>
                     </div>
-                </div>
             </section>
-        @endif
 
-        {{-- Featured Menus Preview --}}
-        @if ($featuredMenus->isNotEmpty())
-            <section id="menu-unggulan" class="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-                <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-widest text-denim-600">Pilihan Favorit</p>
-                        <h2 class="mt-1 text-2xl font-extrabold text-denim-900 sm:text-3xl">Menu Unggulan Hari Ini</h2>
-                    </div>
-                    <a href="{{ auth()->check() ? route('menus.index') : route('login') }}"
-                       class="text-sm font-bold text-denim-700 hover:text-denim-900 hover:underline">
-                        Jelajahi semua menu &rarr;
-                    </a>
+            <section id="special-menu" class="relative z-10 mx-auto max-w-7xl px-5 py-20 sm:px-8">
+                <div class="mx-auto max-w-xl text-center">
+                    <h2 class="text-3xl font-extrabold uppercase text-[#1A1A1A] sm:text-4xl">Menu Spesial</h2>
+                    <p class="mt-3 text-sm leading-6 text-[#777777]">
+                        Menu spesial pilihan pelanggan yang paling populer.
+                    </p>
                 </div>
-
-                <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($featuredMenus as $menu)
-                        <div class="group overflow-hidden rounded-2xl border border-denim-100 bg-white shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-card">
-                            <div class="relative h-48 overflow-hidden">
-                                @if ($menu->gambar)
-                                    <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->nama }}"
-                                         class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
+                <div class="mt-24 grid grid-cols-1 gap-8 md:grid-cols-3">
+                    @foreach ($specialMenus as $food)
+                        @php $matchingMenu = $quickBuyMenus->firstWhere('nama', $food['name']); @endphp
+                        <article class="group rounded-2xl bg-white p-6 pt-20 shadow-[0_10px_30px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(0,0,0,0.10)]">
+                            <img src="https://images.unsplash.com/{{ $food['image'] }}?auto=format&amp;fit=crop&amp;w=520&amp;h=520&amp;q=85" alt="{{ $food['name'] }}" class="-mt-40 mx-auto mb-5 h-36 w-36 rounded-full border-4 border-[#80B93F] object-cover shadow-md transition duration-300 group-hover:scale-105" loading="lazy">
+                            <h3 class="text-lg font-bold text-[#1A1A1A]">{{ $food['name'] }}</h3>
+                            <div class="mt-2 flex items-center gap-1" aria-label="Rated 5 out of 5">
+                                @for ($star = 0; $star < 5; $star++)
+                                    <svg viewBox="0 0 20 20" class="h-4 w-4 text-[#F59E0B]" fill="currentColor" aria-hidden="true">
+                                        <path d="m10 1.7 2.55 5.17 5.7.83-4.12 4.02.97 5.68L10 14.72l-5.1 2.68.97-5.68L1.75 7.7l5.7-.83L10 1.7Z"/>
+                                    </svg>
+                                @endfor
+                                <span class="ml-1 text-xs text-[#777777]">(60 ulasan)</span>
+                            </div>
+                            <div class="mt-5 flex items-center justify-between">
+                                <span class="text-xl font-bold text-[#80B93F]">Rp {{ number_format($matchingMenu?->harga ?? $food['price'], 0, ',', '.') }}</span>
+                                @auth
+                                    @if ($matchingMenu)
+                                        <button type="button" @click="addToCart('{{ route('cart.add', $matchingMenu) }}')" aria-label="Tambah {{ $food['name'] }} ke keranjang" class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#80B93F] text-white transition hover:bg-[#6FA332]">
+                                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l1 13H4L5 8Z"/>
+                                                <path stroke-linecap="round" d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                                            </svg>
+                                        </button>
+                                    @else
+                                        <a href="{{ route('menus.index', ['q' => $food['name']]) }}" aria-label="Cari menu {{ $food['name'] }}" class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#80B93F] text-white transition hover:bg-[#6FA332]">
+                                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l1 13H4L5 8Z"/>
+                                                <path stroke-linecap="round" d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                                            </svg>
+                                        </a>
+                                    @endif
                                 @else
-                                    <x-menu-artwork :kategori="$menu->kategori" :nama="$menu->nama" class="h-full w-full transition duration-500 group-hover:scale-105" />
-                                @endif
-                                <div class="absolute left-3 top-3 flex items-center gap-1.5">
-                                    <span class="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-denim-900 backdrop-blur-sm shadow-sm">
-                                        {{ $menu->kategori }}
-                                    </span>
-                                    @if ($menu->badge)
-                                        <span class="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-denim-950 shadow-sm">
-                                            {{ $menu->badge }}
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="p-5">
-                                <div class="flex items-start justify-between gap-2">
-                                    <h3 class="font-bold text-lg text-denim-900 line-clamp-1">{{ $menu->nama }}</h3>
-                                    @if ($menu->average_rating)
-                                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
-                                            ★ {{ number_format($menu->average_rating, 1) }}
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="mt-1.5 text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">{{ $menu->deskripsi ?: 'Hidangan lezat disiapkan segar setiap pesanan.' }}</p>
-                                <div class="mt-4 flex items-center justify-between pt-3 border-t border-denim-50">
-                                    <span class="text-lg font-extrabold text-denim-800">
-                                        Rp {{ number_format($menu->harga, 0, ',', '.') }}
-                                    </span>
-                                    <a href="{{ auth()->check() ? route('menus.index') : route('login') }}"
-                                       class="rounded-xl bg-denim-700 px-4 py-2 text-xs font-bold text-white hover:bg-denim-800 transition">
-                                        Pesan
+                                    <a href="{{ route('login') }}" aria-label="Masuk untuk memesan {{ $food['name'] }}" class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#80B93F] text-white transition hover:bg-[#6FA332]">
+                                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l1 13H4L5 8Z"/>
+                                            <path stroke-linecap="round" d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                                        </svg>
                                     </a>
-                                </div>
+                                @endauth
                             </div>
-                        </div>
+                        </article>
                     @endforeach
                 </div>
             </section>
-        @endif
+        </main>
 
-        {{-- Footer --}}
-        <footer class="border-t border-denim-100 bg-white py-10">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <x-application-logo class="h-8 w-8 text-denim-800" />
-                    <div>
-                        <p class="font-bold text-denim-900">GoFood</p>
-                        <p class="text-xs text-slate-500">Platform pemesanan kuliner modern, cepat & terpercaya.</p>
-                    </div>
-                </div>
-                <p class="text-xs text-slate-500">&copy; {{ date('Y') }} GoFood. Semua hak cipta dilindungi.</p>
+        <footer class="relative z-10 border-t border-gray-100 bg-white">
+            <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-8 text-sm text-[#777777] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                <a href="/" class="font-extrabold tracking-tight text-[#1A1A1A]">NGEFOOD</a>
+                <p>Makanan segar untuk menemani harimu.</p>
+                <p>&copy; {{ date('Y') }} Ngefood</p>
             </div>
         </footer>
+
+        <div x-cloak x-show="toast" x-transition.opacity role="status" aria-live="polite"
+             class="fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 rounded-full bg-[#1A1A1A] px-5 py-3 text-sm font-medium text-white shadow-xl">
+            <span x-text="toast"></span>
+        </div>
     </body>
 </html>

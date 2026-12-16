@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="mb-6 text-center">
-        <h1 class="text-xl font-bold text-denim-900">Buat Akun GoFood</h1>
+        <h1 class="text-xl font-bold text-denim-900">Buat Akun Ngefood</h1>
         <p class="mt-1 text-sm text-slate-500">Daftar gratis dan nikmati promo kuliner spesial</p>
     </div>
 

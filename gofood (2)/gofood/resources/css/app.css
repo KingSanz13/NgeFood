@@ -7,6 +7,38 @@
         scroll-behavior: smooth;
     }
 
+    body {
+        color: #1a1a1a;
+        font-family: Poppins, sans-serif;
+        background-color: #f8faf5;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.025em;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        border-color: #d6e2cb;
+        border-radius: 0.75rem;
+        background-color: #f8faf5;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+        border-color: #80b93f !important;
+        --tw-ring-color: rgb(128 185 63 / 0.25) !important;
+    }
+
+    button,
+    a {
+        -webkit-tap-highlight-color: transparent;
+    }
+
     [x-cloak] {
         display: none !important;
     }

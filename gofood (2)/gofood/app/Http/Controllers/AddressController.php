@@ -51,7 +51,15 @@ class AddressController extends Controller
     {
         abort_unless($address->user_id === auth()->id(), 403);
 
+        $wasDefault = $address->is_default;
         $address->delete();
+
+        if ($wasDefault) {
+            $replacement = auth()->user()->addresses()->latest()->first();
+            if ($replacement) {
+                $replacement->update(['is_default' => true]);
+            }
+        }
 
         return back()->with('success', 'Alamat dihapus.');
     }

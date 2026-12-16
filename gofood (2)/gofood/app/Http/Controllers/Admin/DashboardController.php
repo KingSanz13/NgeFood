@@ -17,12 +17,23 @@ class DashboardController extends Controller
     {
         $totalPendapatan = (float) Order::where('status', '!=', 'dibatalkan')
             ->where(function ($q) {
-                $q->where('status_pembayaran', 'lunas')->orWhere('status', 'selesai');
+                $q->where('status_pembayaran', 'lunas')
+                    ->orWhere(function ($cod) {
+                        $cod->where('metode_pembayaran', 'cod')
+                            ->where('status', 'selesai');
+                    });
             })
             ->sum('total_harga');
 
         $pendapatanHariIni = (float) Order::whereDate('created_at', Carbon::today())
             ->where('status', '!=', 'dibatalkan')
+            ->where(function ($q) {
+                $q->where('status_pembayaran', 'lunas')
+                    ->orWhere(function ($cod) {
+                        $cod->where('metode_pembayaran', 'cod')
+                            ->where('status', 'selesai');
+                    });
+            })
             ->sum('total_harga');
 
         $pesananHariIni = Order::whereDate('created_at', Carbon::today())->count();
@@ -45,7 +56,15 @@ class DashboardController extends Controller
                 'label' => $date->translatedFormat('D'),
                 'date' => $date->format('d M'),
                 'orders_count' => (clone $dayOrders)->count(),
-                'revenue' => (float) (clone $dayOrders)->sum('total_harga'),
+                'revenue' => (float) (clone $dayOrders)
+                    ->where(function ($q) {
+                        $q->where('status_pembayaran', 'lunas')
+                            ->orWhere(function ($cod) {
+                                $cod->where('metode_pembayaran', 'cod')
+                                    ->where('status', 'selesai');
+                            });
+                    })
+                    ->sum('total_harga'),
             ]);
         }
 
@@ -53,6 +72,7 @@ class DashboardController extends Controller
 
         $topMenus = OrderDetail::select('menu_id', DB::raw('SUM(jumlah) as total_terjual'), DB::raw('SUM(subtotal) as total_omzet'))
             ->with('menu')
+            ->whereHas('order', fn ($q) => $q->where('status', '!=', 'dibatalkan'))
             ->groupBy('menu_id')
             ->orderByDesc('total_terjual')
             ->take(5)

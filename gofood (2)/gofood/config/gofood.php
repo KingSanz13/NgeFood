@@ -10,7 +10,7 @@ return [
     'bank' => [
         'nama' => env('PAYMENT_BANK_NAME', 'BCA'),
         'nomor' => env('PAYMENT_BANK_NUMBER', '1234567890'),
-        'atas_nama' => env('PAYMENT_BANK_HOLDER', 'GoFood'),
+        'atas_nama' => env('PAYMENT_BANK_HOLDER', 'Ngefood'),
     ],
 
 ];

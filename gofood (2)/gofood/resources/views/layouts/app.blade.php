@@ -5,24 +5,24 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'GoFood — Pesan Makanan Favoritmu' }}</title>
+        <title>{{ $title ?? 'Ngefood — Pesan Makanan Favoritmu' }}</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800|figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-denim-900 antialiased selection:bg-denim-600 selection:text-white">
-        <div class="min-h-screen bg-gradient-to-b from-denim-50 via-slate-50 to-white pb-20 sm:pb-0 flex flex-col">
+    <body class="font-sans text-slate-900 antialiased selection:bg-leaf-600 selection:text-white">
+        <div class="min-h-screen bg-[#F8FAF5] pb-20 sm:pb-0 flex flex-col">
             @include('layouts.navigation')
 
             <x-toast />
 
             <!-- Page Heading -->
             @isset($header)
-                <header class="bg-white/80 backdrop-blur-md border-b border-denim-100/80 no-print">
+                <header class="bg-white/95 backdrop-blur border-b border-[#80B93F]/15 no-print">
                     <div class="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8">
                         {{ $header }}
                     </div>
@@ -37,11 +37,11 @@
             <footer class="hidden sm:block border-t border-denim-100 bg-white/70 py-6 mt-12 no-print">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-denim-800">GoFood</span>
+                        <span class="font-bold text-denim-800">Ngefood</span>
                         <span>•</span>
                         <span>Kuliner segar diantar hangat ke pintumu.</span>
                     </div>
-                    <div>&copy; {{ date('Y') }} GoFood Culinary Platform</div>
+                    <div>&copy; {{ date('Y') }} Ngefood Culinary Platform</div>
                 </div>
             </footer>
         </div>
